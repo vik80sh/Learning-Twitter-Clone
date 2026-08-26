@@ -49,10 +49,23 @@ export const LogoutApi = async () => {
     }
 }
 
+export const CurrentUserApi = async () => {
+    try {
+        const response = await api.get('/auth/me');
+        return response.data.data;
+    } catch (error: unknown) {
+        const err = error as errorResponse;
+        throw {
+            message: err.response?.data?.message || 'Session restore failed',
+            status: err.response?.status || 500,
+            isNetworkError: !err.response
+        };
+    }
+}
+
 export const refreshToken = async () => {
     try {
-        const response = await api.post('/auth/refresh-token');         
-        return response.data;
+        await api.post('/auth/refresh');
     } catch (error: unknown) {
         const err = error as errorResponse;
         throw {

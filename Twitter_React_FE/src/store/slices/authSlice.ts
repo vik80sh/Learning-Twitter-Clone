@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from '@reduxjs/toolkit';
 import type { AuthState, LoginCredentials, LoginResponse, User } from '../types';
-import { LoginApi, LogoutApi } from '../../api/authApis';
+import { CurrentUserApi, LoginApi, LogoutApi } from '../../api/authApis';
 import { api } from '../../api/axios';
 
 
@@ -9,6 +9,7 @@ const initialState: AuthState = {
     user: null,
     isAuthenticated: false,
     isLoading: false,
+    isInitialized: false,
     error: null,
 };
 
@@ -25,6 +26,17 @@ export const loginUser = createAsyncThunk<LoginResponse,LoginCredentials,{ rejec
                 error.message || 
                 'Login failed'
             );
+        }
+    }
+);
+
+export const restoreSession = createAsyncThunk<User, void, { rejectValue: string }>(
+    'auth/restore-session',
+    async (_, { rejectWithValue }) => {
+        try {
+            return await CurrentUserApi();
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Session restore failed');
         }
     }
 );
@@ -46,12 +58,11 @@ export const logoutUser = createAsyncThunk<void, void, { rejectValue: string }>(
     }
 );
 
-export const refreshToken = createAsyncThunk<any, void, { rejectValue: string }>(
+export const refreshToken = createAsyncThunk<void, void, { rejectValue: string }>(
     'auth/refresh-token',
     async (_, { rejectWithValue }) => {
         try {
-            const response = await api.post('/auth/refresh-token');
-            return response.data;
+            await api.post('/auth/refresh');
         } catch (error: any) {
             return rejectWithValue(
                 error.response?.data?.message ||
@@ -77,6 +88,23 @@ const authSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            .addCase(restoreSession.pending, (state) => {
+                state.isLoading = true;
+                state.error = null;
+            })
+            .addCase(restoreSession.fulfilled, (state, action) => {
+                state.isLoading = false;
+                state.isInitialized = true;
+                state.isAuthenticated = true;
+                state.user = action.payload;
+                state.error = null;
+            })
+            .addCase(restoreSession.rejected, (state) => {
+                state.isLoading = false;
+                state.isInitialized = true;
+                state.isAuthenticated = false;
+                state.user = null;
+            })
             // Login
             .addCase(loginUser.pending, (state) => {
                 state.isLoading = true;
@@ -113,10 +141,9 @@ const authSlice = createSlice({
                 state.isLoading = true;   
                 state.error = null;  
             })
-            .addCase(refreshToken.fulfilled, (state, action) => {
+            .addCase(refreshToken.fulfilled, (state) => {
                 state.isLoading = false;    
                 state.isAuthenticated = true;
-                state.user = action.payload.user;
                 state.error = null;
             })
     },

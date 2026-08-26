@@ -81,6 +81,18 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public AuthResponse getCurrentUser(String username) {
+    User user = userRepository.findByUsername(username)
+        .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
+
+    return AuthResponse.builder()
+        .username(user.getUsername())
+        .name(user.getName())
+        .dateOfBirth(user.getDateOfBirth())
+        .build();
+    }
+
+    @Override
     public void refreshToken(HttpServletRequest request, HttpServletResponse response) {
         String refreshToken = extractCookie(request);
 

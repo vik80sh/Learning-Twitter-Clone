@@ -20,17 +20,17 @@ export const registerUser = createAsyncThunk<
     async (registrationData, { rejectWithValue }) => {
         try {
             const { name, password, username, dateOfBirth } = registrationData;
-            const response = await RegisterApi(name, password, username,dateOfBirth);
+            const response = await RegisterApi(username, password, name, dateOfBirth);
             
             if (!response.success) {
                 return rejectWithValue(response.message || 'Registration failed');
             }
             
-            if (!response.user) {
+            if (!response.data) {
                 return rejectWithValue('No user data received');
             }
             
-            return response.user;
+            return response.data;
         } catch (error: any) {
             return rejectWithValue(
                 error.response?.data?.message || 

@@ -32,7 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String requestUri = request.getRequestURI();
-        if (requestUri.contains("/auth/")) {
+        if (isPublicAuthEndpoint(requestUri)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -67,6 +67,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isPublicAuthEndpoint(String requestUri) {
+        return requestUri.endsWith("/auth/login")
+                || requestUri.endsWith("/auth/register")
+                || requestUri.endsWith("/auth/refresh")
+                || requestUri.endsWith("/auth/logout");
     }
 
     private String extractAccessTokenFromCookies(HttpServletRequest request) {

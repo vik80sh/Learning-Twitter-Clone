@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import './Register.css';
+import { useAppDispatch } from '../../../store';
+import { registerUser } from '../../../store/slices/registrationSlice';
 
 type RegisterForm = {
     name: string;
@@ -16,23 +18,40 @@ const initialForm: RegisterForm = {
 };
 
 export const Register: React.FC = () => {
+    const dispatch = useAppDispatch();
     const [formData, setFormData] = useState<RegisterForm>(initialForm);
     const [submitted, setSubmitted] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = event.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         if (!formData.name || !formData.username || !formData.password) {
+            setError('Name, username, and password are required.');
             return;
         }
 
-        setSubmitted(true);
-        console.log('Registration submitted:', formData);
+        setIsLoading(true);
+        setError(null);
+        setSubmitted(false);
+
+        try {
+            await dispatch(registerUser(formData)).unwrap();
+            setSubmitted(true);
+            setFormData(initialForm);
+        } catch (registrationError) {
+            setError(typeof registrationError === 'string'
+                ? registrationError
+                : 'Registration failed. Please try again.');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -88,14 +107,15 @@ export const Register: React.FC = () => {
                         />
                     </label>
 
-                    <button type="submit" className="register-button">
-                        Register
+                    <button type="submit" className="register-button" disabled={isLoading}>
+                        {isLoading ? 'Registering...' : 'Register'}
                     </button>
                 </form>
 
+                {error && <div className="error">{error}</div>}
                 {submitted && (
                     <div className="register-success">
-                        Registration details captured successfully.
+                        Registration successful. You can now log in.
                     </div>
                 )}
             </div>
